@@ -221,7 +221,6 @@ export function ownerShare(netIncome = 0, ownerEarnings = 0): number | null {
   if (!netIncome || netIncome <= 0) return null;
   return Math.min(100, Math.max(0, (ownerEarnings / netIncome) * 100));
 }
-
 /** Normaliza un progreso de splits a la forma que usa toda la sección. */
 export function toCoverage(total: number, withSplits: number, derived: boolean): SplitCoverage {
   const safeTotal = Math.max(0, total);
