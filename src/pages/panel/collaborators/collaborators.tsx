@@ -60,7 +60,6 @@ export default function Collaborators() {
       },
       { replace: true },
     );
-
   const {
     loading,
     error,

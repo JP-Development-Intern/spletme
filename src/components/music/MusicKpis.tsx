@@ -109,20 +109,34 @@ export function MusicKpis({
 
 interface ChannelProps {
   icon: LucideIcon;
+  icon: LucideIcon;
   label: string;
   value: string;
+  caption?: string;
   caption?: string;
   valueClassName?: string;
 }
 
+function Channel({ icon: Icon, label, value, caption, valueClassName = "text-white" }: ChannelProps) {
 function Channel({ icon: Icon, label, value, caption, valueClassName = "text-white" }: ChannelProps) {
   return (
     <div className="flex min-w-0 flex-col justify-center gap-3 px-[22px] py-[18px]">
       <div className="flex items-center gap-2.5">
         <span className="flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-full bg-white/[0.12]">
           <Icon className="h-[15px] w-[15px] text-white" />
+    <div className="flex min-w-0 flex-col justify-center gap-3 px-[22px] py-[18px]">
+      <div className="flex items-center gap-2.5">
+        <span className="flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-full bg-white/[0.12]">
+          <Icon className="h-[15px] w-[15px] text-white" />
         </span>
         <h2 className="truncate text-[12.5px] font-medium text-white/70">{label}</h2>
+        <h2 className="truncate text-[12.5px] font-medium text-white/70">{label}</h2>
+      </div>
+      <div className="flex flex-col gap-1">
+        <p className={`truncate font-mono text-[30px] font-light leading-[1.1] tracking-[-0.015em] ${valueClassName}`}>
+          {value}
+        </p>
+        {caption && <span className="truncate text-xs text-white/50">{caption}</span>}
       </div>
       <div className="flex flex-col gap-1">
         <p className={`truncate font-mono text-[30px] font-light leading-[1.1] tracking-[-0.015em] ${valueClassName}`}>
