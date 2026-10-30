@@ -7,6 +7,8 @@ import {
   songLabelCount,
   getSongReleaseDate,
   formatReleaseDate,
+  getSongLabels,
+  songLabelCount,
 } from "@/utils/music.utils";
 import { viewerOwnsSong, viewerSplitPercentage, viewerAmount } from "@/utils/ownerVisibility";
 import { formatStreams, formatCurrency } from "@/utils/format.utils";
