@@ -39,9 +39,11 @@ export class PermissionsService {
   static async list(
     resourceType: PermissionResourceType,
     resourceId: string,
+    ownerId?: string,
   ): Promise<PermissionGrantee[]> {
     const response = await apiClient.get(
       `${this.BASE}/${resourceType}/${encodeURIComponent(resourceId)}`,
+      { params: ownerId ? { ownerId } : undefined },
     );
     return response.data?.data ?? [];
   }
@@ -90,8 +92,12 @@ export class PermissionsService {
   }
 
   /** Solicitudes enviadas por el usuario actual (para rol label). */
-  static async getSentRequests(): Promise<PermissionRequestsListResponse> {
-    const response = await apiClient.get(`${this.BASE}/requests/sent`);
+  static async getSentRequests(
+    status?: PermissionRequestStatus,
+  ): Promise<PermissionRequestsListResponse> {
+    const response = await apiClient.get(`${this.BASE}/requests/sent`, {
+      params: status ? { status } : undefined,
+    });
     return normalizeRequestsList(response.data);
   }
 

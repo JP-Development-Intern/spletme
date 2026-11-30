@@ -19,7 +19,7 @@ import {
   Users,
 } from "lucide-react";
 import { PermissionsModal } from "@/components/music/PermissionsModal";
-import { RequestEditSplitButton } from "@/components/music/RequestEditSplitButton";
+import { RequestPermissionButton } from "@/components/music/RequestEditSplitButton";
 import { useAlbums } from "@/hooks/useAlbums";
 import AlbumService from "@/services/albums";
 import SongService from "@/services/songs";
@@ -46,7 +46,7 @@ import Performance from "../song/components/performance";
 import AlbumOwnerSplitModal from "./components/AlbumOwnerSplitModal";
 import { InviteAlbumCollaboratorModal } from "./components/InviteAlbumCollaboratorModal";
 import BulkCollaboratorSplitModal from "@/components/splits/BulkCollaboratorSplitModal";
-import { viewerOwnsSong } from "@/utils/ownerVisibility";
+import { viewerOwnsSong, viewerIsLabelUser } from "@/utils/ownerVisibility";
 import AlbumExtraordinaryCosts from "./components/AlbumExtraordinaryCosts";
 import type { Album, AlbumTrack } from "@/models/album";
 import type { AlbumItem } from "@/types/music.types";
@@ -89,11 +89,27 @@ export default function AlbumDetail() {
     () => resolveIsOwner(album?.tracks?.[0], currentUser),
     [album, currentUser],
   );
-  const isLabelAccount = String(currentUser?.role ?? "").toLowerCase() === "label";
+  const isLabelAccount = viewerIsLabelUser(currentUser);
+  const albumPerms = album as
+    | (Album & {
+        canEditSplits?: boolean;
+        canInviteCollaborators?: boolean;
+        canManagePermissions?: boolean;
+        permissions?: {
+          canEditSplits?: boolean;
+          canInviteCollaborators?: boolean;
+          canManagePermissions?: boolean;
+        };
+      })
+    | null;
   const canLabelEditSplits = Boolean(
-    (album as { canEditSplits?: boolean; permissions?: { canEditSplits?: boolean } } | null)
-      ?.canEditSplits ??
-      (album as { permissions?: { canEditSplits?: boolean } } | null)?.permissions?.canEditSplits,
+    albumPerms?.canEditSplits ?? albumPerms?.permissions?.canEditSplits,
+  );
+  const canLabelInvite = Boolean(
+    albumPerms?.canInviteCollaborators ?? albumPerms?.permissions?.canInviteCollaborators,
+  );
+  const canLabelManagePermissions = Boolean(
+    albumPerms?.canManagePermissions ?? albumPerms?.permissions?.canManagePermissions,
   );
   const [onlyWithoutSplit, setOnlyWithoutSplit] = useState(false);
   const [monthly, setMonthly] = useState<MonthlyMetric[]>([]);
@@ -418,7 +434,7 @@ export default function AlbumDetail() {
                   Split de colaborador
                 </button>
               )}
-              {isOwnerUser && (
+              {(isOwnerUser || (isLabelAccount && canLabelManagePermissions)) && (
                 <button
                   onClick={() => setPermissionsOpen(true)}
                   className="glass-control flex min-h-[44px] items-center gap-2 rounded-full px-[18px] py-[11px] text-[12.5px] font-semibold text-white transition-colors hover:bg-white/[0.12]"
@@ -428,9 +444,30 @@ export default function AlbumDetail() {
                 </button>
               )}
               {isLabelAccount && !isOwnerUser && !canLabelEditSplits && upc && (
-                <RequestEditSplitButton resourceType="album" resourceId={upc} />
+                <RequestPermissionButton
+                  resourceType="album"
+                  resourceId={upc}
+                  grant="canEditSplits"
+                  label="Solicitar permiso para editar"
+                />
               )}
-              {isOwnerUser && (
+              {isLabelAccount && !isOwnerUser && !canLabelInvite && upc && (
+                <RequestPermissionButton
+                  resourceType="album"
+                  resourceId={upc}
+                  grant="canInviteCollaborators"
+                  label="Solicitar permiso para invitar"
+                />
+              )}
+              {isLabelAccount && !isOwnerUser && !canLabelManagePermissions && upc && (
+                <RequestPermissionButton
+                  resourceType="album"
+                  resourceId={upc}
+                  grant="canManagePermissions"
+                  label="Solicitar gestionar permisos"
+                />
+              )}
+              {(isOwnerUser || (isLabelAccount && canLabelInvite)) && (
                 <button
                   onClick={() => setInviteModalOpen(true)}
                   disabled={coverage.total === 0}

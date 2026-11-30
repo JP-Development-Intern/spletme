@@ -16,10 +16,15 @@ import {
 } from "lucide-react";
 import LocalStorageService from "@/services/localstorage";
 import { PermissionsModal } from "@/components/music/PermissionsModal";
-import { RequestEditSplitButton } from "@/components/music/RequestEditSplitButton";
+import { RequestPermissionButton } from "@/components/music/RequestEditSplitButton";
 import { useCustomLabelSongs } from "@/hooks/useLabels";
 import { useLabelsLibrary, toCoverage, pendingToPay } from "@/hooks/useLabelsLibrary";
-import { viewerOwnsAllSongs } from "@/utils/ownerVisibility";
+import {
+  viewerOwnsAllSongs,
+  viewerOwnsSong,
+  viewerIsStrictOwner,
+  viewerIsLabelUser,
+} from "@/utils/ownerVisibility";
 import { formatCurrency, formatStreams } from "@/utils/format.utils";
 import { SplitCoverageMeter } from "@/components/labels/SplitCoverageMeter";
 
@@ -38,12 +43,20 @@ export default function CustomLabelDetail() {
   const [permissionsOpen, setPermissionsOpen] = useState(false);
 
   const currentUser = LocalStorageService.getItem("user");
-  const userRole = String(currentUser?.role ?? "").toLowerCase();
-  const isOwnerAccount =
-    !currentUser?.parentUserId && userRole !== "label" && userRole !== "collaborator";
-  const isLabelAccount = userRole === "label";
+  const isOwnerAccount = viewerIsStrictOwner(currentUser);
+  const isLabelAccount = viewerIsLabelUser(currentUser);
+  const customPerms = customLabel as
+    | {
+        canEditSplits?: boolean;
+        canManagePermissions?: boolean;
+        permissions?: { canEditSplits?: boolean; canManagePermissions?: boolean };
+      }
+    | null;
   const canLabelEditSplits = Boolean(
-    (customLabel as { canEditSplits?: boolean } | null)?.canEditSplits,
+    customPerms?.canEditSplits ?? customPerms?.permissions?.canEditSplits,
+  );
+  const canLabelManagePermissions = Boolean(
+    customPerms?.canManagePermissions ?? customPerms?.permissions?.canManagePermissions,
   );
 
   // La lista completa da las métricas de cada sello agrupado: son las mismas que
@@ -80,6 +93,15 @@ export default function CustomLabelDetail() {
   }, [songs]);
 
   const showToPay = useMemo(() => viewerOwnsAllSongs(songs), [songs]);
+  const ownsThisCustomLabel = useMemo(() => {
+    const userIds = [currentUser?._id, currentUser?.id, currentUser?.userId]
+      .filter(Boolean)
+      .map(String);
+    const ownerMatches = Boolean(
+      customLabel?.ownerId && userIds.includes(String(customLabel.ownerId)),
+    );
+    return ownerMatches || (songs.length > 0 && songs.some((s) => viewerOwnsSong(s)));
+  }, [currentUser, customLabel, songs]);
 
   // Cada sello artístico del personalizado, cruzado por id con la lista.
   const grouped = useMemo(
@@ -141,7 +163,8 @@ export default function CustomLabelDetail() {
             </p>
           </div>
         </div>
-        {isOwnerAccount && customLabel?._id && (
+        {((isOwnerAccount && ownsThisCustomLabel) || (isLabelAccount && canLabelManagePermissions)) &&
+          customLabel?._id && (
           <button
             onClick={() => setPermissionsOpen(true)}
             className="glass-control flex items-center gap-2 rounded-full px-[18px] py-2.5 text-[12.5px] font-semibold text-white transition-colors hover:bg-white/[0.14]"
@@ -150,10 +173,20 @@ export default function CustomLabelDetail() {
             Permisos
           </button>
         )}
-        {isLabelAccount && !canLabelEditSplits && customLabel?._id && (
-          <RequestEditSplitButton
+        {isLabelAccount && !ownsThisCustomLabel && !canLabelEditSplits && customLabel?._id && (
+          <RequestPermissionButton
             resourceType="customLabel"
             resourceId={customLabel._id}
+            grant="canEditSplits"
+            label="Solicitar permiso para editar"
+          />
+        )}
+        {isLabelAccount && !ownsThisCustomLabel && !canLabelManagePermissions && customLabel?._id && (
+          <RequestPermissionButton
+            resourceType="customLabel"
+            resourceId={customLabel._id}
+            grant="canManagePermissions"
+            label="Solicitar gestionar permisos"
           />
         )}
       </div>

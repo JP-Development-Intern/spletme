@@ -21,7 +21,7 @@ import {
 } from "lucide-react";
 import LocalStorageService from "@/services/localstorage";
 import { PermissionsModal } from "@/components/music/PermissionsModal";
-import { RequestEditSplitButton } from "@/components/music/RequestEditSplitButton";
+import { RequestPermissionButton } from "@/components/music/RequestEditSplitButton";
 import { useLabelSongs } from "@/hooks/useLabels";
 import { toCoverage, pendingToPay } from "@/hooks/useLabelsLibrary";
 import { formatCurrency, formatStreams } from "@/utils/format.utils";
@@ -33,7 +33,12 @@ import type { LabelSong } from "@/services/labels";
 import CreateSplitsByLabelModal from "@/components/modal/CreateSplitsByLabelModal";
 import InviteCollaboratorToLabelModal from "@/components/labels/InviteCollaboratorToLabelModal";
 import BulkCollaboratorSplitModal from "@/components/splits/BulkCollaboratorSplitModal";
-import { viewerOwnsSong, viewerOwnsAllSongs } from "@/utils/ownerVisibility";
+import {
+  viewerOwnsSong,
+  viewerOwnsAllSongs,
+  viewerIsStrictOwner,
+  viewerIsLabelUser,
+} from "@/utils/ownerVisibility";
 
 type SongSortBy = "income_desc" | "income_asc" | "title_asc" | "streams_desc" | "owner_desc";
 
@@ -98,12 +103,28 @@ export default function LabelDetail() {
   const [permissionsOpen, setPermissionsOpen] = useState(false);
 
   const currentUser = LocalStorageService.getItem("user");
-  const userRole = String(currentUser?.role ?? "").toLowerCase();
-  const isOwnerAccount =
-    !currentUser?.parentUserId && userRole !== "label" && userRole !== "collaborator";
-  const isLabelAccount = userRole === "label";
+  const isOwnerAccount = viewerIsStrictOwner(currentUser);
+  const isLabelAccount = viewerIsLabelUser(currentUser);
+  const labelPerms = artisticLabel as
+    | {
+        canEditSplits?: boolean;
+        canInviteCollaborators?: boolean;
+        canManagePermissions?: boolean;
+        permissions?: {
+          canEditSplits?: boolean;
+          canInviteCollaborators?: boolean;
+          canManagePermissions?: boolean;
+        };
+      }
+    | null;
   const canLabelEditSplits = Boolean(
-    (artisticLabel as { canEditSplits?: boolean } | null)?.canEditSplits,
+    labelPerms?.canEditSplits ?? labelPerms?.permissions?.canEditSplits,
+  );
+  const canLabelInvite = Boolean(
+    labelPerms?.canInviteCollaborators ?? labelPerms?.permissions?.canInviteCollaborators,
+  );
+  const canLabelManagePermissions = Boolean(
+    labelPerms?.canManagePermissions ?? labelPerms?.permissions?.canManagePermissions,
   );
 
   const totals = useMemo(() => {
@@ -136,6 +157,10 @@ export default function LabelDetail() {
   }, [songs, artisticLabel]);
 
   const showToPay = useMemo(() => viewerOwnsAllSongs(songs), [songs]);
+  const ownsThisLabel = useMemo(
+    () => songs.length > 0 && songs.some((s) => viewerOwnsSong(s)),
+    [songs],
+  );
 
   /** Las canciones del sello, en la forma común de los repartos en bloque. */
   const splitTracks = useMemo(
@@ -242,7 +267,7 @@ export default function LabelDetail() {
               repartir a un colaborador son secundarias; la parte del owner es
               lo que hay que hacer primero y lo que más se repite. */}
           <div className="flex flex-wrap items-center gap-2.5 lg:ml-auto">
-            {isOwnerAccount && (
+            {((isOwnerAccount && ownsThisLabel) || (isLabelAccount && canLabelManagePermissions)) && (
               <button
                 onClick={() => setPermissionsOpen(true)}
                 disabled={songs.length === 0}
@@ -252,10 +277,28 @@ export default function LabelDetail() {
                 Permisos
               </button>
             )}
-            {isLabelAccount && !canLabelEditSplits && (labelName || decodedLabel) && (
-              <RequestEditSplitButton
+            {isLabelAccount && !ownsThisLabel && !canLabelEditSplits && (labelName || decodedLabel) && (
+              <RequestPermissionButton
                 resourceType="label"
                 resourceId={labelName || decodedLabel}
+                grant="canEditSplits"
+                label="Solicitar permiso para editar"
+              />
+            )}
+            {isLabelAccount && !ownsThisLabel && !canLabelInvite && (labelName || decodedLabel) && (
+              <RequestPermissionButton
+                resourceType="label"
+                resourceId={labelName || decodedLabel}
+                grant="canInviteCollaborators"
+                label="Solicitar permiso para invitar"
+              />
+            )}
+            {isLabelAccount && !ownsThisLabel && !canLabelManagePermissions && (labelName || decodedLabel) && (
+              <RequestPermissionButton
+                resourceType="label"
+                resourceId={labelName || decodedLabel}
+                grant="canManagePermissions"
+                label="Solicitar gestionar permisos"
               />
             )}
             <button
@@ -266,14 +309,16 @@ export default function LabelDetail() {
               <Users className="h-[15px] w-[15px] text-white/70" />
               Split de colaborador
             </button>
-            <button
-              onClick={() => setInviteOpen(true)}
-              disabled={songs.length === 0}
-              className="glass-control flex min-h-[44px] items-center gap-2 rounded-full px-[18px] py-[11px] text-[12.5px] font-semibold text-white transition-colors enabled:hover:bg-white/[0.12] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FF5C00]/70 disabled:cursor-not-allowed disabled:text-white/40"
-            >
-              <UserPlus className="h-[15px] w-[15px] text-white/70" />
-              Invitar al sello
-            </button>
+            {((isOwnerAccount && ownsThisLabel) || (isLabelAccount && canLabelInvite)) && (
+              <button
+                onClick={() => setInviteOpen(true)}
+                disabled={songs.length === 0}
+                className="glass-control flex min-h-[44px] items-center gap-2 rounded-full px-[18px] py-[11px] text-[12.5px] font-semibold text-white transition-colors enabled:hover:bg-white/[0.12] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FF5C00]/70 disabled:cursor-not-allowed disabled:text-white/40"
+              >
+                <UserPlus className="h-[15px] w-[15px] text-white/70" />
+                Invitar al sello
+              </button>
+            )}
             <button
               onClick={() => setOwnerSplitOpen(true)}
               disabled={songs.length === 0}

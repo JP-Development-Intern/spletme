@@ -8,7 +8,12 @@ import {
   getSongReleaseDate,
   formatReleaseDate,
 } from "@/utils/music.utils";
-import { viewerOwnsSong, viewerSplitPercentage, viewerAmount } from "@/utils/ownerVisibility";
+import {
+  viewerOwnsSong,
+  viewerIsLabelUser,
+  viewerSplitPercentage,
+  viewerAmount,
+} from "@/utils/ownerVisibility";
 import { formatStreams, formatCurrency } from "@/utils/format.utils";
 import { CopyButton } from "@/components/ui/CopyButton";
 import { CollaboratorAvatars } from "./CollaboratorAvatars";
@@ -64,6 +69,19 @@ export function SongRow({
   // El split del owner solo lo fija su dueño; a un colaborador el botón le
   // daría un 401 y nada que hacer con él.
   const isOwnerView = viewerOwnsSong(song);
+  const canManageRowPermissions =
+    isOwnerView ||
+    (viewerIsLabelUser() &&
+      Boolean(
+        (
+          song as SongItem & {
+            canManagePermissions?: boolean;
+            permissions?: { canManagePermissions?: boolean };
+          }
+        )?.canManagePermissions ??
+          (song as SongItem & { permissions?: { canManagePermissions?: boolean } })?.permissions
+            ?.canManagePermissions,
+      ));
   const ownerSplitDone = hasOwnerSplit(song);
   const money =
     showsIncome && viewerOwnsSong(song)
@@ -182,10 +200,10 @@ export function SongRow({
         <SongLabelsBadge labels={getSongLabels(song)} count={songLabelCount(song)} />
       </div>
 
-      {/* Permisos: columna solo del dueño; en canciones ajenas la celda queda vacía */}
+      {/* Permisos: columna solo del dueño o label autorizado; en canciones ajenas la celda queda vacía */}
       {withPermissions && (
         <div className={PERMISSIONS_COLUMN.visibility}>
-          {isOwnerView && onPermissions && (
+          {canManageRowPermissions && onPermissions && (
             <button
               onClick={(e) => {
                 e.stopPropagation();

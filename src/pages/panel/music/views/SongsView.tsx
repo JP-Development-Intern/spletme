@@ -15,7 +15,7 @@ import {
 } from "@/components/music/songsColumns";
 import { PermissionsModal } from "@/components/music/PermissionsModal";
 import { useSongsLibrary } from "@/hooks/useSongsLibrary";
-import { viewerOwnsSong } from "@/utils/ownerVisibility";
+import { viewerOwnsSong, viewerIsLabelUser } from "@/utils/ownerVisibility";
 import type { MusicLayout, SongItem, SortBy } from "@/types/music.types";
 
 interface SongsViewProps {
@@ -95,8 +95,22 @@ export function SongsView({
    */
   const showsIncome = songs.length > 0 && songs.every((song) => viewerOwnsSong(song));
 
-  // La columna de permisos solo existe para quien es dueño de alguna canción listada.
-  const withPermissions = songs.some((song) => viewerOwnsSong(song));
+  // La columna de permisos solo existe para quien es dueño o label con permiso en alguna canción listada.
+  const withPermissions = songs.some(
+    (song) =>
+      viewerOwnsSong(song) ||
+      (viewerIsLabelUser() &&
+        Boolean(
+          (
+            song as SongItem & {
+              canManagePermissions?: boolean;
+              permissions?: { canManagePermissions?: boolean };
+            }
+          )?.canManagePermissions ??
+            (song as SongItem & { permissions?: { canManagePermissions?: boolean } })?.permissions
+              ?.canManagePermissions,
+        )),
+  );
   const permissionsModal = permissionsSong && (
     <PermissionsModal
       resourceType="song"

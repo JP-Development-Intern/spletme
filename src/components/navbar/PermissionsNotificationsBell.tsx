@@ -3,6 +3,7 @@ import { useLocation } from "react-router-dom";
 import { Bell, Check, Clock3, ShieldCheck, X } from "lucide-react";
 import LocalStorageService from "@/services/localstorage";
 import { PermissionsService } from "@/services/permissions";
+import { viewerIsLabelUser, viewerIsStrictOwner } from "@/utils/ownerVisibility";
 import type { PermissionGrantKey, PermissionRequest } from "@/types/permissions.types";
 
 const GRANT_LABELS: Record<PermissionGrantKey, string> = {
@@ -12,6 +13,7 @@ const GRANT_LABELS: Record<PermissionGrantKey, string> = {
   viewDocuments: "Ver documentos",
   canEditSplits: "Editar splits",
   canInviteCollaborators: "Invitar colaboradores",
+  canManagePermissions: "Gestionar permisos",
   canViewOwnerData: "Ver datos del owner",
 };
 
@@ -70,9 +72,8 @@ export function PermissionsNotificationsBell() {
   const containerRef = useRef<HTMLDivElement>(null);
 
   const stored = LocalStorageService.getItem("user");
-  const userRole = String(stored?.role ?? "").toLowerCase();
-  const isLabel = userRole === "label";
-  const isOwner = !stored?.parentUserId && userRole !== "label" && userRole !== "collaborator";
+  const isLabel = viewerIsLabelUser(stored);
+  const isOwner = viewerIsStrictOwner(stored);
 
   const fetchNotifications = useCallback(async () => {
     if (!isOwner && !isLabel) return;
@@ -82,6 +83,9 @@ export function PermissionsNotificationsBell() {
         : await PermissionsService.getSentRequests();
       setRequests(data.requests);
       setUnreadCount(data.unreadCount);
+      if (isLabel && data.unreadCount > 0 && data.requests.some((r) => r.status === "approved")) {
+        window.dispatchEvent(new CustomEvent("permissions-updated"));
+      }
     } catch {
       /* silencioso en polling de fondo */
     }

@@ -2,7 +2,7 @@ export type PermissionResourceType = "song" | "album" | "label" | "customLabel" 
 
 export type GranteeRole = "collaborator" | "label";
 
-/** Lo que el owner concede sobre un recurso. Los tres últimos solo aplican a labels. */
+/** Lo que el owner concede sobre un recurso. Los cuatro últimos solo aplican a labels. */
 export interface PermissionGrants {
   viewIncome: boolean;
   viewStreams: boolean;
@@ -10,6 +10,7 @@ export interface PermissionGrants {
   viewDocuments: boolean;
   canEditSplits: boolean;
   canInviteCollaborators: boolean;
+  canManagePermissions: boolean;
   canViewOwnerData: boolean;
 }
 

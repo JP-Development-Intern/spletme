@@ -1,26 +1,36 @@
 import { useEffect, useState } from "react";
 import { Clock3, Loader2, ShieldCheck } from "lucide-react";
 import { PermissionsService } from "@/services/permissions";
-import type { PermissionResourceType } from "@/types/permissions.types";
+import type { PermissionGrantKey, PermissionResourceType } from "@/types/permissions.types";
 
-interface RequestEditSplitButtonProps {
+interface RequestPermissionButtonProps {
   resourceType: PermissionResourceType;
   resourceId: string;
+  grant?: PermissionGrantKey;
+  label?: string;
   /** Mensaje opcional enviado al owner junto con la solicitud. */
   message?: string;
   onToast?: (type: "success" | "error", msg: string) => void;
 }
 
+const DEFAULT_MESSAGES: Partial<Record<PermissionGrantKey, string>> = {
+  canEditSplits: "Solicito permiso para editar los splits de este recurso.",
+  canInviteCollaborators: "Solicito permiso para invitar colaboradores a este recurso.",
+  canManagePermissions: "Necesito gestionar permisos de colaboradores.",
+};
+
 /**
- * Botón para usuarios con rol `label` que aún no tienen `canEditSplits: true`.
- * Consulta las solicitudes enviadas para reflejar si ya existe una pendiente.
+ * Botón para usuarios con rol `label` que aún no tienen un permiso concedido.
+ * Consulta las solicitudes enviadas pendientes para reflejar si ya existe una.
  */
-export function RequestEditSplitButton({
+export function RequestPermissionButton({
   resourceType,
   resourceId,
-  message = "Solicito permiso para editar los splits de este recurso.",
+  grant = "canEditSplits",
+  label = "Solicitar permiso para editar",
+  message,
   onToast,
-}: RequestEditSplitButtonProps) {
+}: RequestPermissionButtonProps) {
   const [pending, setPending] = useState(false);
   const [checking, setChecking] = useState(true);
   const [submitting, setSubmitting] = useState(false);
@@ -34,7 +44,7 @@ export function RequestEditSplitButton({
     let cancelled = false;
     setChecking(true);
 
-    PermissionsService.getSentRequests()
+    PermissionsService.getSentRequests("pending")
       .then(({ requests }) => {
         if (cancelled) return;
         const hasPending = requests.some(
@@ -43,7 +53,7 @@ export function RequestEditSplitButton({
             req.resourceType === resourceType &&
             req.resourceId === resourceId &&
             Array.isArray(req.requestedGrants) &&
-            req.requestedGrants.includes("canEditSplits"),
+            req.requestedGrants.includes(grant),
         );
         setPending(hasPending);
       })
@@ -57,7 +67,7 @@ export function RequestEditSplitButton({
     return () => {
       cancelled = true;
     };
-  }, [resourceType, resourceId]);
+  }, [resourceType, resourceId, grant]);
 
   const handleRequest = async () => {
     if (!resourceId || pending || submitting) return;
@@ -67,8 +77,8 @@ export function RequestEditSplitButton({
       await PermissionsService.createRequest({
         resourceType,
         resourceId,
-        requestedGrants: ["canEditSplits"],
-        message,
+        requestedGrants: [grant],
+        message: message ?? DEFAULT_MESSAGES[grant] ?? "Solicito acceso a este permiso.",
       });
       setPending(true);
       const msg = "Solicitud enviada al propietario.";
@@ -90,7 +100,7 @@ export function RequestEditSplitButton({
         className="glass-control inline-flex min-h-[44px] items-center gap-2 rounded-full px-[18px] py-[11px] text-[12.5px] font-semibold text-[#FFB48A]"
       >
         <Clock3 className="h-[15px] w-[15px]" />
-        Solicitud enviada
+        Solicitud pendiente
       </span>
     );
   }
@@ -108,9 +118,11 @@ export function RequestEditSplitButton({
         ) : (
           <ShieldCheck className="h-[15px] w-[15px] text-[#FF8A3D]" />
         )}
-        {submitting ? "Enviando…" : "Solicitar permiso para editar"}
+        {submitting ? "Enviando…" : label}
       </button>
       {feedback && <span className="text-[11px] text-[#45D39A]">{feedback}</span>}
     </div>
   );
 }
+
+export { RequestPermissionButton as RequestEditSplitButton };

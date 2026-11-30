@@ -59,6 +59,7 @@ const VIEW_OPTIONS: { key: PermissionGrantKey; label: string }[] = [
 const LABEL_OPTIONS: { key: PermissionGrantKey; label: string }[] = [
   { key: "canEditSplits", label: "Editar splits" },
   { key: "canInviteCollaborators", label: "Invitar colaboradores" },
+  { key: "canManagePermissions", label: "Gestionar permisos" },
   { key: "canViewOwnerData", label: "Ver datos del owner" },
 ];
 

@@ -10,7 +10,7 @@ import {
   ArrowDown,
 } from "lucide-react";
 import { useLabelsLibrary } from "@/hooks/useLabelsLibrary";
-import { viewerIsAccountOwner } from "@/utils/ownerVisibility";
+import { viewerIsAccountOwner, viewerIsStrictOwner } from "@/utils/ownerVisibility";
 import { LabelsKpis } from "@/components/labels/LabelsKpis";
 import { LabelsFilterBar } from "@/components/labels/LabelsFilterBar";
 import { LabelRow } from "@/components/labels/LabelRow";
@@ -58,6 +58,7 @@ export default function LabelsTable() {
 
   const isEmpty = allItems.length === 0;
   const showToPay = viewerIsAccountOwner();
+  const canManagePermissionsColumn = viewerIsStrictOwner();
   const pendingSongs = totals.coverage.total - totals.coverage.withSplits;
 
   return (
@@ -172,7 +173,7 @@ export default function LabelsTable() {
                   onEdit={setEditing}
                   onInvite={setInviting}
                   onDelete={setDeleting}
-                  onPermissions={setPermissionsTarget}
+                  onPermissions={canManagePermissionsColumn ? setPermissionsTarget : undefined}
                 />
                 <div className="h-px bg-white/[0.09]" />
                 <div className="px-5 py-3.5">
@@ -298,7 +299,7 @@ function LabelSections({
   onEdit: (item: LabelListItem) => void;
   onInvite: (item: LabelListItem) => void;
   onDelete: (item: LabelListItem) => void;
-  onPermissions: (item: LabelListItem) => void;
+  onPermissions?: (item: LabelListItem) => void;
 }) {
   const custom = items.filter((item) => item.isCustom);
   const artistic = items.filter((item) => !item.isCustom);

@@ -29,6 +29,7 @@ import { AddCollaboratorSidebar } from "./components/AddCollaboratorSidebar";
 import { collaboratorColor } from "@/utils/collaborators.utils";
 import { formatCurrency } from "@/utils/format.utils";
 import LocalStorageService from "@/services/localstorage";
+import { viewerIsLabelUser, viewerIsStrictOwner } from "@/utils/ownerVisibility";
 import type { Collaborator } from "@/types";
 
 /**
@@ -85,10 +86,8 @@ export default function Collaborators() {
   const [defaultsOpen, setDefaultsOpen] = useState(false);
 
   const currentUser = LocalStorageService.getItem("user");
-  const userRole = String(currentUser?.role ?? "").toLowerCase();
-  const isOwnerAccount =
-    !currentUser?.parentUserId && userRole !== "label" && userRole !== "collaborator";
-  const canAddCollaborator = !currentUser?.parentUserId || userRole === "label";
+  const isOwnerAccount = viewerIsStrictOwner(currentUser);
+  const canAddCollaborator = isOwnerAccount || viewerIsLabelUser(currentUser);
 
   /** El color de cada persona es estable: se deriva de su sitio en el catálogo. */
   const colorOf = useMemo(() => {

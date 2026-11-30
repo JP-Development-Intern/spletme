@@ -31,6 +31,7 @@ const VIEW_OPTIONS: { key: PermissionGrantKey; label: string }[] = [
 const LABEL_OPTIONS: { key: PermissionGrantKey; label: string }[] = [
   { key: "canEditSplits", label: "Editar splits" },
   { key: "canInviteCollaborators", label: "Invitar colaboradores" },
+  { key: "canManagePermissions", label: "Gestionar permisos" },
   { key: "canViewOwnerData", label: "Ver datos del owner" },
 ];
 
@@ -41,6 +42,7 @@ const EMPTY_GRANTS: PermissionGrants = {
   viewDocuments: false,
   canEditSplits: false,
   canInviteCollaborators: false,
+  canManagePermissions: false,
   canViewOwnerData: false,
 };
 
@@ -95,6 +97,7 @@ export function PermissionsDefaultsModal({ onClose }: PermissionsDefaultsModalPr
     if (currentRole === "label") {
       base.canEditSplits = currentGrants.canEditSplits;
       base.canInviteCollaborators = currentGrants.canInviteCollaborators;
+      base.canManagePermissions = currentGrants.canManagePermissions;
       base.canViewOwnerData = currentGrants.canViewOwnerData;
     }
     return base;

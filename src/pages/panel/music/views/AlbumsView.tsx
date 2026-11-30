@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Disc3, SearchX, Music } from "lucide-react";
 import { useAlbumsLibrary } from "@/hooks/useAlbumsLibrary";
-import { AlbumRow, viewerOwnsAlbum } from "@/components/music/AlbumRow";
+import { AlbumRow, viewerCanManageAlbumPermissions } from "@/components/music/AlbumRow";
 import { PermissionsModal } from "@/components/music/PermissionsModal";
 import { AlbumCard } from "@/components/music/AlbumCard";
 import { MusicPagination } from "@/components/music/MusicPagination";
@@ -127,8 +127,8 @@ export function AlbumsView({
     />
   );
 
-  // La columna de permisos solo existe para quien es dueño de algún álbum listado.
-  const withPermissions = displayAlbums.some(viewerOwnsAlbum);
+  // La columna de permisos solo existe para quien es dueño o label autorizado de algún álbum listado.
+  const withPermissions = displayAlbums.some(viewerCanManageAlbumPermissions);
   const permissionsModal = permissionsAlbum && (
     <PermissionsModal
       resourceType="album"

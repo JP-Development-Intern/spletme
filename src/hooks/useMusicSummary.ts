@@ -3,7 +3,7 @@ import AlbumService from "@/services/albums";
 import { useSongsKpis } from "./useSongsKpis";
 import LabelsService from "@/services/labels";
 import CollaboratorService from "@/services/collaborator";
-import { viewerIsAccountOwner } from "@/utils/ownerVisibility";
+import { viewerIsStrictOwner } from "@/utils/ownerVisibility";
 
 export interface MusicSummary {
   totalSongs: number;
@@ -52,7 +52,7 @@ export function useMusicSummary(): MusicSummary {
 
   // El total a pagar es una cuenta del owner: a los demás ni se les pide.
   useEffect(() => {
-    if (!viewerIsAccountOwner()) return;
+    if (!viewerIsStrictOwner()) return;
     let active = true;
 
     CollaboratorService.getMetrics()

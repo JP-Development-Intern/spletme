@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { ChevronRight, ChevronDown, Disc3, Crown, Eye, Music, Check, ShieldCheck } from "lucide-react";
-import { viewerOwnsSong } from "@/utils/ownerVisibility";
+import { viewerOwnsSong, viewerIsLabelUser } from "@/utils/ownerVisibility";
 import { formatStreams, formatCurrency } from "@/utils/format.utils";
 import { albumSplitCoverage, getAlbumLabels, getSongLabels, songLabelCount } from "@/utils/music.utils";
 import { CopyButton } from "@/components/ui/CopyButton";
@@ -30,6 +30,20 @@ interface AlbumRowProps {
 /** Dueño del álbum: el de sus pistas, que es quien las sube. */
 export const viewerOwnsAlbum = (album: AlbumItem): boolean =>
   Array.isArray(album.tracks) && album.tracks.length > 0 && viewerOwnsSong(album.tracks[0]);
+
+export const viewerCanManageAlbumPermissions = (album: AlbumItem): boolean =>
+  viewerOwnsAlbum(album) ||
+  (viewerIsLabelUser() &&
+    Boolean(
+      (
+        album as AlbumItem & {
+          canManagePermissions?: boolean;
+          permissions?: { canManagePermissions?: boolean };
+        }
+      )?.canManagePermissions ??
+        (album as AlbumItem & { permissions?: { canManagePermissions?: boolean } })?.permissions
+          ?.canManagePermissions,
+    ));
 
 const visibility = (key: string) => ALBUM_COLUMNS.find((c) => c.key === key)!.visibility;
 
@@ -143,10 +157,10 @@ export function AlbumRow({
           <SongLabelsBadge labels={getAlbumLabels(album)} noun="álbum" />
         </div>
 
-        {/* Permisos: columna solo del dueño; en álbumes ajenos la celda queda vacía */}
+        {/* Permisos: columna solo del dueño o label autorizado; en álbumes ajenos la celda queda vacía */}
         {withPermissions && (
           <div className={ALBUM_PERMISSIONS_COLUMN.visibility}>
-            {onPermissions && viewerOwnsAlbum(album) && (
+            {onPermissions && viewerCanManageAlbumPermissions(album) && (
               <button
                 onClick={() => onPermissions(album)}
                 title="Elegir qué ve cada colaborador y sello"

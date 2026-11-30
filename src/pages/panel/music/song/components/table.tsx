@@ -3,7 +3,7 @@ import {
   SongSplitsPanel,
   type SplitsPanelSection,
 } from "@/components/splits/SongSplitsPanel";
-import { RequestEditSplitButton } from "@/components/music/RequestEditSplitButton";
+import { RequestPermissionButton } from "@/components/music/RequestEditSplitButton";
 import { SwitchTile } from "@/components/music/PermissionsModal";
 import { PermissionsService } from "@/services/permissions";
 import type { PermissionGrantKey, PermissionGrantee } from "@/types/permissions.types";
@@ -244,6 +244,32 @@ export default function Table({
       songWithSplit?.owner?.split ||
       songWithSplit?.ownerSplit,
   );
+  const songPerms = song as
+    | (Song & {
+        canEditSplits?: boolean;
+        canInviteCollaborators?: boolean;
+        canManagePermissions?: boolean;
+        permissions?: {
+          canEditSplits?: boolean;
+          canInviteCollaborators?: boolean;
+          canManagePermissions?: boolean;
+        };
+      })
+    | undefined;
+  const labelCanEditSplits =
+    songPerms?.canEditSplits ??
+    songPerms?.permissions?.canEditSplits ??
+    song?.requesterRole === "label";
+  const labelCanInvite = Boolean(
+    songPerms?.canInviteCollaborators ?? songPerms?.permissions?.canInviteCollaborators,
+  );
+  const labelCanManagePermissions = Boolean(
+    songPerms?.canManagePermissions ?? songPerms?.permissions?.canManagePermissions,
+  );
+  const canManageSplits =
+    song?.requesterRole === "owner" || (isLabelUser && Boolean(labelCanEditSplits));
+  const canManagePermissions = isOwner || (isLabelUser && labelCanManagePermissions);
+  const canInviteCollaborators = Boolean(isOwner || (isLabelUser && labelCanInvite));
 
   // El alcance de cada split y el monto que le toca solo vienen en la distribución.
   useEffect(() => {
@@ -263,7 +289,7 @@ export default function Table({
   }, [songId]);
 
   useEffect(() => {
-    if (!isOwner || !songId) return;
+    if (!canManagePermissions || !songId) return;
     let active = true;
     setPermissionsLoading(true);
     setPermissionsError(null);
@@ -280,7 +306,7 @@ export default function Table({
     return () => {
       active = false;
     };
-  }, [isOwner, songId]);
+  }, [canManagePermissions, songId]);
 
   const handleGlobalSongToggle = async (key: PermissionGrantKey) => {
     if (!songId) return;
@@ -557,15 +583,6 @@ export default function Table({
   const balanced = Math.round(assigned) === 100;
   const overflow = Math.round(assigned) > 100;
 
-  const songPerms = song as
-    | (Song & { canEditSplits?: boolean; permissions?: { canEditSplits?: boolean } })
-    | undefined;
-  const labelCanEditSplits =
-    songPerms?.canEditSplits ??
-    songPerms?.permissions?.canEditSplits ??
-    song?.requesterRole === "label";
-  const canManageSplits =
-    song?.requesterRole === "owner" || (isLabelUser && Boolean(labelCanEditSplits));
   const currentUserId = String(currentUser?._id ?? currentUser?.id ?? currentUser?.userId ?? "");
   const currentUserEmail = String(currentUser?.email ?? "").toLowerCase();
   const collaboratorRows = rows.filter((row) => !row.isOwnerRow);
@@ -573,7 +590,8 @@ export default function Table({
     !isOwner &&
     collaboratorRows.length === 1 &&
     ((currentUserId !== "" && collaboratorRows[0].userId === currentUserId) ||
-      (currentUserEmail !== "" && collaboratorRows[0].email.toLowerCase() === currentUserEmail));
+      (currentUserEmail !== "" &&
+        String(collaboratorRows[0].email ?? "").toLowerCase() === currentUserEmail));
 
   return (
     <>
@@ -620,7 +638,7 @@ export default function Table({
             ? "Todavía no se pueden repartir splits en esta canción."
             : null
         }
-        canInvite={Boolean(isOwner)}
+        canInvite={canInviteCollaborators}
         canAddPlaceholders={Boolean(isOwner && song?.requesterRole === "admin")}
         onOwnerSplitCreated={handleOwnerSplitCreated}
         onSplitsSaved={refreshInPlace}
@@ -683,13 +701,33 @@ export default function Table({
 
           <div className="flex flex-wrap items-center gap-2.5">
             {isLabelUser && !canManageSplits && songId && (
-              <RequestEditSplitButton
+              <RequestPermissionButton
                 resourceType="song"
                 resourceId={songId}
+                grant="canEditSplits"
+                label="Solicitar permiso para editar"
                 onToast={addToast}
               />
             )}
-            {isOwner && songId && (
+            {isLabelUser && !canInviteCollaborators && songId && (
+              <RequestPermissionButton
+                resourceType="song"
+                resourceId={songId}
+                grant="canInviteCollaborators"
+                label="Solicitar permiso para invitar"
+                onToast={addToast}
+              />
+            )}
+            {isLabelUser && !canManagePermissions && songId && (
+              <RequestPermissionButton
+                resourceType="song"
+                resourceId={songId}
+                grant="canManagePermissions"
+                label="Solicitar gestionar permisos"
+                onToast={addToast}
+              />
+            )}
+            {canManagePermissions && songId && (
               <div
                 role="tablist"
                 aria-label="Vista de la tabla"
@@ -743,7 +781,7 @@ export default function Table({
 
         <div className="h-px bg-white/[0.09]" />
 
-        {showPermissions && isOwner ? (
+        {showPermissions && canManagePermissions ? (
           <div className="px-6 py-5">
             <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
               <div>

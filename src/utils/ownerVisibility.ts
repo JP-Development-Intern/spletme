@@ -95,3 +95,19 @@ export const viewerOwnsAllSongs = (songs: any[], user: any = currentUser()): boo
  */
 export const viewerIsAccountOwner = (user: any = currentUser()): boolean =>
   Boolean(user) && !user?.parentUserId;
+
+export const viewerUserType = (user: any = currentUser()): string =>
+  String(user?.role || user?.type || user?.userType || user?.accountType || "").toLowerCase();
+
+export const viewerIsLabelUser = (user: any = currentUser()): boolean =>
+  viewerUserType(user).includes("label");
+
+export const viewerIsCollaboratorUser = (user: any = currentUser()): boolean =>
+  viewerUserType(user).includes("collaborator");
+
+/** Titular owner estricto: excluye subcuentas, labels y colaboradores. */
+export const viewerIsStrictOwner = (user: any = currentUser()): boolean =>
+  Boolean(user) &&
+  !user?.parentUserId &&
+  !viewerIsLabelUser(user) &&
+  !viewerIsCollaboratorUser(user);
