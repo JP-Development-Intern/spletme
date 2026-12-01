@@ -162,8 +162,6 @@ export default function LabelDetail() {
     [songs],
   );
 
-  const showToPay = useMemo(() => viewerOwnsAllSongs(songs), [songs]);
-
   /** Las canciones del sello, en la forma común de los repartos en bloque. */
   const splitTracks = useMemo(
     () =>
