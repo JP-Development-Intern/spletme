@@ -3,10 +3,10 @@ import {
   SongSplitsPanel,
   type SplitsPanelSection,
 } from "@/components/splits/SongSplitsPanel";
-import { RequestPermissionButton } from "@/components/music/RequestEditSplitButton";
+import { RequestPermissionsMenu } from "@/components/music/RequestEditSplitButton";
 import { SwitchTile } from "@/components/music/PermissionsModal";
 import { PermissionsService } from "@/services/permissions";
-import type { PermissionGrantKey, PermissionGrantee } from "@/types/permissions.types";
+import type { PermissionGrantKey, PermissionGrantee, SongViewer } from "@/types/permissions.types";
 import PaymentConfirmationModal from "../../../../../components/modal/PaymentConfirmationModal";
 import CollaboratorPaymentHistoryModal from "../../../../../components/modal/CollaboratorPaymentHistoryModal";
 import { CollaboratorDetailModal } from "../../../../../components/collaborators/CollaboratorDetailModal";
@@ -79,6 +79,7 @@ interface Song {
   }>;
   createdAt?: string;
   updatedAt?: string;
+  viewer?: SongViewer;
   requesterRole?: "owner" | "collaborator" | "label";
   ownerEarnings?: number;
   collaboratorsEarnings?: number;
@@ -244,32 +245,20 @@ export default function Table({
       songWithSplit?.owner?.split ||
       songWithSplit?.ownerSplit,
   );
-  const songPerms = song as
-    | (Song & {
-        canEditSplits?: boolean;
-        canInviteCollaborators?: boolean;
-        canManagePermissions?: boolean;
-        permissions?: {
-          canEditSplits?: boolean;
-          canInviteCollaborators?: boolean;
-          canManagePermissions?: boolean;
-        };
-      })
-    | undefined;
-  const labelCanEditSplits =
-    songPerms?.canEditSplits ??
-    songPerms?.permissions?.canEditSplits ??
-    song?.requesterRole === "label";
-  const labelCanInvite = Boolean(
-    songPerms?.canInviteCollaborators ?? songPerms?.permissions?.canInviteCollaborators,
-  );
-  const labelCanManagePermissions = Boolean(
-    songPerms?.canManagePermissions ?? songPerms?.permissions?.canManagePermissions,
-  );
-  const canManageSplits =
-    song?.requesterRole === "owner" || (isLabelUser && Boolean(labelCanEditSplits));
-  const canManagePermissions = isOwner || (isLabelUser && labelCanManagePermissions);
-  const canInviteCollaborators = Boolean(isOwner || (isLabelUser && labelCanInvite));
+  // El rol y los permisos vienen por canción en `song.viewer` (no hay rol global).
+  const viewer = song?.viewer;
+  const viewerGrants = viewer?.grants ?? {};
+  const isViewerOwner = viewer ? viewer.role === "owner" || viewer.full : false;
+  const isViewerLabel = viewer ? viewer.role === "label" : isLabelUser;
+  const canManageSplits = viewer
+    ? isViewerOwner || (isViewerLabel && Boolean(viewerGrants.canEditSplits))
+    : song?.requesterRole === "owner";
+  const canManagePermissions = viewer
+    ? isViewerOwner || (isViewerLabel && Boolean(viewerGrants.canManagePermissions))
+    : isOwner;
+  const canInviteCollaborators = viewer
+    ? isViewerOwner || (isViewerLabel && Boolean(viewerGrants.canInviteCollaborators))
+    : Boolean(isOwner);
 
   // El alcance de cada split y el monto que le toca solo vienen en la distribución.
   useEffect(() => {
@@ -326,7 +315,9 @@ export default function Table({
     try {
       await Promise.all(
         targets.map((g) =>
-          PermissionsService.set("song", songId, g.userId, { ...g.grants, [key]: next }),
+          PermissionsService.set("song", songId, g.userId, { ...g.grants, [key]: next }, {
+            role: g.role,
+          }),
         ),
       );
     } catch {
@@ -342,7 +333,7 @@ export default function Table({
     setPermissionsError(null);
     setSongGrantees((current) =>
       current.map((g) =>
-        g.userId === grantee.userId
+        g.userId === grantee.userId && g.role === grantee.role
           ? {
               ...g,
               grants: { ...g.grants, [key]: next },
@@ -355,7 +346,7 @@ export default function Table({
       await PermissionsService.set("song", songId, grantee.userId, {
         ...grantee.grants,
         [key]: next,
-      });
+      }, { role: grantee.role });
     } catch {
       setSongGrantees(previous);
       setPermissionsError("No se pudo guardar el permiso individual.");
@@ -374,7 +365,7 @@ export default function Table({
   };
 
   const handleOpenSplitsModal = () => {
-    if (isLabelUser && !hasOwnerSplit) {
+    if (isViewerLabel && !hasOwnerSplit) {
       addToast("error", "Todavía no se pueden repartir splits en esta canción.");
       return;
     }
@@ -424,6 +415,15 @@ export default function Table({
       pending: row.pending,
     });
   };
+
+  // Si el owner aprueba un permiso, se recarga la canción para tomar el nuevo `viewer.grants`.
+  useEffect(() => {
+    const onUpdated = () => {
+      onRefresh?.();
+    };
+    window.addEventListener("permissions-updated", onUpdated);
+    return () => window.removeEventListener("permissions-updated", onUpdated);
+  }, [onRefresh]);
 
   const refreshInPlace = async () => {
     if (songId) {
@@ -634,7 +634,7 @@ export default function Table({
         canEditOwnerSplit={Boolean(isOwner && song?.requesterRole === "admin")}
         canManageSplits={canManageSplits}
         splitsBlockedReason={
-          isLabelUser && !hasOwnerSplit
+          isViewerLabel && !hasOwnerSplit
             ? "Todavía no se pueden repartir splits en esta canción."
             : null
         }
@@ -699,34 +699,36 @@ export default function Table({
             </p>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2.5">
-            {isLabelUser && !canManageSplits && songId && (
-              <RequestPermissionButton
-                resourceType="song"
-                resourceId={songId}
-                grant="canEditSplits"
-                label="Solicitar permiso para editar"
-                onToast={addToast}
-              />
-            )}
-            {isLabelUser && !canInviteCollaborators && songId && (
-              <RequestPermissionButton
-                resourceType="song"
-                resourceId={songId}
-                grant="canInviteCollaborators"
-                label="Solicitar permiso para invitar"
-                onToast={addToast}
-              />
-            )}
-            {isLabelUser && !canManagePermissions && songId && (
-              <RequestPermissionButton
-                resourceType="song"
-                resourceId={songId}
-                grant="canManagePermissions"
-                label="Solicitar gestionar permisos"
-                onToast={addToast}
-              />
-            )}
+          <div className="flex flex-wrap items-center gap-2.5 lg:flex-nowrap">
+            {isViewerLabel &&
+              songId &&
+              (!canManageSplits || !canInviteCollaborators || !canManagePermissions) && (
+                <RequestPermissionsMenu
+                  resourceType="song"
+                  resourceId={songId}
+                  onToast={addToast}
+                  options={[
+                    {
+                      grant: "canEditSplits",
+                      label: "Editar splits",
+                      description: "Modificar porcentajes del reparto",
+                      granted: canManageSplits,
+                    },
+                    {
+                      grant: "canInviteCollaborators",
+                      label: "Invitar colaboradores",
+                      description: "Sumar participantes a la canción",
+                      granted: canInviteCollaborators,
+                    },
+                    {
+                      grant: "canManagePermissions",
+                      label: "Gestionar permisos",
+                      description: "Configurar accesos de colaboradores",
+                      granted: canManagePermissions,
+                    },
+                  ]}
+                />
+              )}
             {canManagePermissions && songId && (
               <div
                 role="tablist"
@@ -843,7 +845,7 @@ export default function Table({
                       const isCustom = hasCustomGrants(grantee);
                       return (
                         <div
-                          key={grantee.userId}
+                          key={`${grantee.userId}:${grantee.role}`}
                           className={`flex flex-col gap-2.5 rounded-[18px] border p-3.5 ${
                             isCustom
                               ? "border-[#FF8A3D]/40 bg-[#FF5C00]/[0.06]"

@@ -12,6 +12,7 @@ import {
 import type {
   PermissionGrantKey,
   PermissionGrantee,
+  PermissionGrants,
   PermissionResourceType,
 } from "@/types/permissions.types";
 
@@ -72,7 +73,7 @@ export function PermissionsModal({ resourceType, resourceId, title, onClose }: P
     const apply = (value: boolean, prevExplicit?: Partial<PermissionGrants>) =>
       setGrantees((current) =>
         current.map((g) => {
-          if (g.userId !== grantee.userId) return g;
+          if (g.userId !== grantee.userId || g.role !== grantee.role) return g;
           return {
             ...g,
             grants: { ...g.grants, [key]: value },
@@ -88,7 +89,9 @@ export function PermissionsModal({ resourceType, resourceId, title, onClose }: P
     setError(null);
     apply(next);
     try {
-      await PermissionsService.set(resourceType, resourceId, grantee.userId, updatedGrants);
+      await PermissionsService.set(resourceType, resourceId, grantee.userId, updatedGrants, {
+        role: grantee.role,
+      });
     } catch {
       apply(!next, previousExplicit);
       setError("No se pudo guardar el cambio.");
@@ -149,7 +152,7 @@ export function PermissionsModal({ resourceType, resourceId, title, onClose }: P
             const isLabel = grantee.role === "label";
             return (
               <section
-                key={grantee.userId}
+                key={`${grantee.userId}:${grantee.role}`}
                 className="flex flex-col gap-3.5 rounded-[20px] border border-white/[0.09] bg-white/[0.04] p-4"
               >
                 <header className="flex items-center justify-between gap-3">

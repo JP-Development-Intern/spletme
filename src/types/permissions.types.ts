@@ -16,6 +16,17 @@ export interface PermissionGrants {
 
 export type PermissionGrantKey = keyof PermissionGrants;
 
+/** Rol del usuario autenticado sobre UNA canción (no es un rol global). */
+export type ViewerRole = "owner" | "label" | "collaborator";
+
+/** Campo `viewer` que devuelve GET /songs/:id y por ISRC. */
+export interface SongViewer {
+  role: ViewerRole;
+  /** true cuando es owner: se ve todo. */
+  full: boolean;
+  grants: Partial<PermissionGrants>;
+}
+
 export interface PermissionGrantee {
   userId: string;
   name: string;
@@ -53,6 +64,8 @@ export interface CreatePermissionRequestPayload {
   resourceId: string;
   requestedGrants: PermissionGrantKey[];
   message?: string;
+  /** Obligatorio si resourceType="all" y el label tiene varios owners. */
+  ownerId?: string;
 }
 
 export interface PermissionRequestsListResponse {

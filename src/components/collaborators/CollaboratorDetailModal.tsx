@@ -201,12 +201,13 @@ export function CollaboratorDetailModal({
       .then((list) => {
         if (!alive) return;
         const emailLower = (collaborator.email ?? "").toLowerCase();
-        const match =
-          list.find(
-            (g) =>
-              g.userId === collaborator.id ||
-              (emailLower !== "" && g.email?.toLowerCase() === emailLower),
-          ) ?? null;
+        const matches = list.filter(
+          (g) =>
+            g.userId === collaborator.id ||
+            (emailLower !== "" && g.email?.toLowerCase() === emailLower),
+        );
+        // Una persona puede tener dos filas (label y colaborador): se prefiere colaborador.
+        const match = matches.find((g) => g.role === "collaborator") ?? matches[0] ?? null;
         setGlobalGrantee(match);
       })
       .catch(() => {
@@ -232,7 +233,7 @@ export function CollaboratorDetailModal({
       await PermissionsService.set("all", "*", globalGrantee.userId, {
         ...globalGrantee.grants,
         [key]: next,
-      });
+      }, { role: globalGrantee.role });
     } catch {
       setGlobalGrantee(prev);
     }
@@ -555,12 +556,12 @@ function SongView({
       .then((list) => {
         if (!alive) return;
         const emailLower = (collaboratorEmail ?? "").toLowerCase();
-        const match =
-          list.find(
-            (g) =>
-              g.userId === collaboratorId ||
-              (emailLower !== "" && g.email?.toLowerCase() === emailLower),
-          ) ?? null;
+        const matches = list.filter(
+          (g) =>
+            g.userId === collaboratorId ||
+            (emailLower !== "" && g.email?.toLowerCase() === emailLower),
+        );
+        const match = matches.find((g) => g.role === "collaborator") ?? matches[0] ?? null;
         setSongGrantee(match);
       })
       .catch(() => {
@@ -587,7 +588,7 @@ function SongView({
       await PermissionsService.set("song", song.songId, songGrantee.userId, {
         ...songGrantee.grants,
         [key]: next,
-      });
+      }, { role: songGrantee.role });
     } catch {
       setSongGrantee(prev);
     }

@@ -21,7 +21,7 @@ import {
 } from "lucide-react";
 import LocalStorageService from "@/services/localstorage";
 import { PermissionsModal } from "@/components/music/PermissionsModal";
-import { RequestPermissionButton } from "@/components/music/RequestEditSplitButton";
+import { RequestPermissionsMenu } from "@/components/music/RequestEditSplitButton";
 import { useLabelSongs } from "@/hooks/useLabels";
 import { toCoverage, pendingToPay } from "@/hooks/useLabelsLibrary";
 import { formatCurrency, formatStreams } from "@/utils/format.utils";
@@ -266,7 +266,7 @@ export default function LabelDetail() {
           {/* Las tres acciones que tratan al sello como un todo. Invitar y
               repartir a un colaborador son secundarias; la parte del owner es
               lo que hay que hacer primero y lo que más se repite. */}
-          <div className="flex flex-wrap items-center gap-2.5 lg:ml-auto">
+          <div className="flex flex-wrap items-center gap-2.5 lg:ml-auto lg:flex-nowrap">
             {((isOwnerAccount && ownsThisLabel) || (isLabelAccount && canLabelManagePermissions)) && (
               <button
                 onClick={() => setPermissionsOpen(true)}
@@ -277,30 +277,35 @@ export default function LabelDetail() {
                 Permisos
               </button>
             )}
-            {isLabelAccount && !ownsThisLabel && !canLabelEditSplits && (labelName || decodedLabel) && (
-              <RequestPermissionButton
-                resourceType="label"
-                resourceId={labelName || decodedLabel}
-                grant="canEditSplits"
-                label="Solicitar permiso para editar"
-              />
-            )}
-            {isLabelAccount && !ownsThisLabel && !canLabelInvite && (labelName || decodedLabel) && (
-              <RequestPermissionButton
-                resourceType="label"
-                resourceId={labelName || decodedLabel}
-                grant="canInviteCollaborators"
-                label="Solicitar permiso para invitar"
-              />
-            )}
-            {isLabelAccount && !ownsThisLabel && !canLabelManagePermissions && (labelName || decodedLabel) && (
-              <RequestPermissionButton
-                resourceType="label"
-                resourceId={labelName || decodedLabel}
-                grant="canManagePermissions"
-                label="Solicitar gestionar permisos"
-              />
-            )}
+            {isLabelAccount &&
+              !ownsThisLabel &&
+              (!canLabelEditSplits || !canLabelInvite || !canLabelManagePermissions) &&
+              (labelName || decodedLabel) && (
+                <RequestPermissionsMenu
+                  resourceType="label"
+                  resourceId={labelName || decodedLabel}
+                  options={[
+                    {
+                      grant: "canEditSplits",
+                      label: "Editar splits",
+                      description: "Modificar porcentajes del reparto",
+                      granted: canLabelEditSplits,
+                    },
+                    {
+                      grant: "canInviteCollaborators",
+                      label: "Invitar colaboradores",
+                      description: "Sumar participantes al sello",
+                      granted: canLabelInvite,
+                    },
+                    {
+                      grant: "canManagePermissions",
+                      label: "Gestionar permisos",
+                      description: "Configurar accesos de colaboradores",
+                      granted: canLabelManagePermissions,
+                    },
+                  ]}
+                />
+              )}
             <button
               onClick={() => setCollabSplitOpen(true)}
               disabled={songs.length === 0}

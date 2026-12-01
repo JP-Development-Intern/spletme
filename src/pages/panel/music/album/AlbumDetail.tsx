@@ -19,7 +19,7 @@ import {
   Users,
 } from "lucide-react";
 import { PermissionsModal } from "@/components/music/PermissionsModal";
-import { RequestPermissionButton } from "@/components/music/RequestEditSplitButton";
+import { RequestPermissionsMenu } from "@/components/music/RequestEditSplitButton";
 import { useAlbums } from "@/hooks/useAlbums";
 import AlbumService from "@/services/albums";
 import SongService from "@/services/songs";
@@ -443,30 +443,35 @@ export default function AlbumDetail() {
                   Permisos
                 </button>
               )}
-              {isLabelAccount && !isOwnerUser && !canLabelEditSplits && upc && (
-                <RequestPermissionButton
-                  resourceType="album"
-                  resourceId={upc}
-                  grant="canEditSplits"
-                  label="Solicitar permiso para editar"
-                />
-              )}
-              {isLabelAccount && !isOwnerUser && !canLabelInvite && upc && (
-                <RequestPermissionButton
-                  resourceType="album"
-                  resourceId={upc}
-                  grant="canInviteCollaborators"
-                  label="Solicitar permiso para invitar"
-                />
-              )}
-              {isLabelAccount && !isOwnerUser && !canLabelManagePermissions && upc && (
-                <RequestPermissionButton
-                  resourceType="album"
-                  resourceId={upc}
-                  grant="canManagePermissions"
-                  label="Solicitar gestionar permisos"
-                />
-              )}
+              {isLabelAccount &&
+                !isOwnerUser &&
+                (!canLabelEditSplits || !canLabelInvite || !canLabelManagePermissions) &&
+                upc && (
+                  <RequestPermissionsMenu
+                    resourceType="album"
+                    resourceId={upc}
+                    options={[
+                      {
+                        grant: "canEditSplits",
+                        label: "Editar splits",
+                        description: "Modificar porcentajes del reparto",
+                        granted: canLabelEditSplits,
+                      },
+                      {
+                        grant: "canInviteCollaborators",
+                        label: "Invitar colaboradores",
+                        description: "Sumar participantes al álbum",
+                        granted: canLabelInvite,
+                      },
+                      {
+                        grant: "canManagePermissions",
+                        label: "Gestionar permisos",
+                        description: "Configurar accesos de colaboradores",
+                        granted: canLabelManagePermissions,
+                      },
+                    ]}
+                  />
+                )}
               {(isOwnerUser || (isLabelAccount && canLabelInvite)) && (
                 <button
                   onClick={() => setInviteModalOpen(true)}

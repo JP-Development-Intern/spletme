@@ -80,7 +80,7 @@ export function ResourcePermissionsSection({
     const apply = (value: boolean, explicitOverride?: typeof previousExplicit) =>
       setGrantees((current) =>
         current.map((g) => {
-          if (g.userId !== grantee.userId) return g;
+          if (g.userId !== grantee.userId || g.role !== grantee.role) return g;
           return {
             ...g,
             grants: { ...g.grants, [key]: value },
@@ -94,7 +94,9 @@ export function ResourcePermissionsSection({
     setError(null);
     apply(next);
     try {
-      await PermissionsService.set(resourceType, resourceId, grantee.userId, updatedGrants);
+      await PermissionsService.set(resourceType, resourceId, grantee.userId, updatedGrants, {
+        role: grantee.role,
+      });
     } catch {
       apply(!next, previousExplicit);
       setError("No se pudo guardar el cambio de permiso.");
@@ -152,7 +154,7 @@ export function ResourcePermissionsSection({
               const isLabel = grantee.role === "label";
               return (
                 <article
-                  key={grantee.userId}
+                  key={`${grantee.userId}:${grantee.role}`}
                   className="flex flex-col gap-3.5 rounded-[20px] border border-white/[0.09] bg-white/[0.04] p-4"
                 >
                   <header className="flex items-center justify-between gap-3">

@@ -54,10 +54,15 @@ export class PermissionsService {
     resourceId: string,
     granteeUserId: string,
     grants: Partial<PermissionGrants>,
+    options?: { role?: GranteeRole; ownerId?: string },
   ): Promise<PermissionGrantee> {
+    const params: Record<string, string> = {};
+    if (options?.role) params.role = options.role;
+    if (options?.ownerId) params.ownerId = options.ownerId;
     const response = await apiClient.put(
       `${this.BASE}/${resourceType}/${encodeURIComponent(resourceId)}/${granteeUserId}`,
       grants,
+      { params: Object.keys(params).length ? params : undefined },
     );
     return response.data?.data;
   }

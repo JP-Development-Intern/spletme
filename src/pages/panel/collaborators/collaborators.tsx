@@ -296,7 +296,7 @@ export default function Collaborators() {
             setProfileOf(null);
             setPayTargets([toTarget(c)]);
           }}
-          isOwner
+          isOwner={isOwnerAccount}
         />
       )}
 

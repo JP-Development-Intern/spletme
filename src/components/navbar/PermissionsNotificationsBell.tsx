@@ -25,7 +25,7 @@ const RESOURCE_LABELS: Record<string, string> = {
   all: "Catálogo",
 };
 
-const POLL_INTERVAL_MS = 30_000;
+const POLL_INTERVAL_MS = 10_000;
 
 function requesterDisplay(req: PermissionRequest): string {
   if (req.requesterName) return req.requesterName;
@@ -70,6 +70,7 @@ export function PermissionsNotificationsBell() {
   const [unreadCount, setUnreadCount] = useState(0);
   const [actingId, setActingId] = useState<string | null>(null);
   const containerRef = useRef<HTMLDivElement>(null);
+  const resolvedKeysRef = useRef<Set<string> | null>(null);
 
   const stored = LocalStorageService.getItem("user");
   const isLabel = viewerIsLabelUser(stored);
@@ -83,13 +84,33 @@ export function PermissionsNotificationsBell() {
         : await PermissionsService.getSentRequests();
       setRequests(data.requests);
       setUnreadCount(data.unreadCount);
-      if (isLabel && data.unreadCount > 0 && data.requests.some((r) => r.status === "approved")) {
-        window.dispatchEvent(new CustomEvent("permissions-updated"));
+      if (isLabel) {
+        // Avisa a la app cuando una solicitud pasa a aprobada/rechazada o desaparece (revocada).
+        const resolved = new Set(
+          data.requests
+            .filter((r) => r.status === "approved" || r.status === "rejected")
+            .map((r) => `${r._id || r.id}:${r.status}`),
+        );
+        const previous = resolvedKeysRef.current;
+        resolvedKeysRef.current = resolved;
+        const changed =
+          previous !== null &&
+          ([...resolved].some((key) => !previous.has(key)) ||
+            [...previous].some((key) => !resolved.has(key)));
+        if (changed) {
+          window.dispatchEvent(new CustomEvent("permissions-updated"));
+        }
       }
     } catch {
       /* silencioso en polling de fondo */
     }
   }, [isOwner, isLabel]);
+
+  useEffect(() => {
+    const onFocus = () => fetchNotifications();
+    window.addEventListener("focus", onFocus);
+    return () => window.removeEventListener("focus", onFocus);
+  }, [fetchNotifications]);
 
   useEffect(() => {
     fetchNotifications();
@@ -138,6 +159,7 @@ export function PermissionsNotificationsBell() {
       if (action === "approve") await PermissionsService.approveRequest(id);
       else await PermissionsService.rejectRequest(id);
       setRequests((prev) => prev.filter((item) => (item._id || item.id) !== id));
+      window.dispatchEvent(new CustomEvent("permissions-updated"));
     } catch {
       /* mantener el item si falló */
     } finally {

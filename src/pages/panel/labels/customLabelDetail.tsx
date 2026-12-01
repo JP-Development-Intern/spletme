@@ -16,7 +16,7 @@ import {
 } from "lucide-react";
 import LocalStorageService from "@/services/localstorage";
 import { PermissionsModal } from "@/components/music/PermissionsModal";
-import { RequestPermissionButton } from "@/components/music/RequestEditSplitButton";
+import { RequestPermissionsMenu } from "@/components/music/RequestEditSplitButton";
 import { useCustomLabelSongs } from "@/hooks/useLabels";
 import { useLabelsLibrary, toCoverage, pendingToPay } from "@/hooks/useLabelsLibrary";
 import {
@@ -173,22 +173,29 @@ export default function CustomLabelDetail() {
             Permisos
           </button>
         )}
-        {isLabelAccount && !ownsThisCustomLabel && !canLabelEditSplits && customLabel?._id && (
-          <RequestPermissionButton
-            resourceType="customLabel"
-            resourceId={customLabel._id}
-            grant="canEditSplits"
-            label="Solicitar permiso para editar"
-          />
-        )}
-        {isLabelAccount && !ownsThisCustomLabel && !canLabelManagePermissions && customLabel?._id && (
-          <RequestPermissionButton
-            resourceType="customLabel"
-            resourceId={customLabel._id}
-            grant="canManagePermissions"
-            label="Solicitar gestionar permisos"
-          />
-        )}
+        {isLabelAccount &&
+          !ownsThisCustomLabel &&
+          (!canLabelEditSplits || !canLabelManagePermissions) &&
+          customLabel?._id && (
+            <RequestPermissionsMenu
+              resourceType="customLabel"
+              resourceId={customLabel._id}
+              options={[
+                {
+                  grant: "canEditSplits",
+                  label: "Editar splits",
+                  description: "Modificar porcentajes del reparto",
+                  granted: canLabelEditSplits,
+                },
+                {
+                  grant: "canManagePermissions",
+                  label: "Gestionar permisos",
+                  description: "Configurar accesos de colaboradores",
+                  granted: canLabelManagePermissions,
+                },
+              ]}
+            />
+          )}
       </div>
 
       {error && (

@@ -186,13 +186,15 @@ export function PermissionsHubPanel() {
     const apply = (value: boolean) =>
       setGrantees((current) =>
         current.map((g) =>
-          g.userId === grantee.userId ? { ...g, grants: { ...g.grants, [key]: value } } : g,
+          g.userId === grantee.userId && g.role === grantee.role ? { ...g, grants: { ...g.grants, [key]: value } } : g,
         ),
       );
     setGlobalError(null);
     apply(next);
     try {
-      await PermissionsService.set("all", "*", grantee.userId, updatedGrants);
+      await PermissionsService.set("all", "*", grantee.userId, updatedGrants, {
+        role: grantee.role,
+      });
     } catch {
       apply(!next);
       setGlobalError("No se pudo guardar el cambio global.");
@@ -348,7 +350,7 @@ export function PermissionsHubPanel() {
                   const isLabel = grantee.role === "label";
                   return (
                     <article
-                      key={grantee.userId}
+                      key={`${grantee.userId}:${grantee.role}`}
                       className="flex flex-col gap-3.5 rounded-[20px] border border-white/[0.09] bg-white/[0.04] p-4"
                     >
                       <header className="flex items-center justify-between gap-3">
