@@ -95,7 +95,7 @@ export function RequestPermissionButton({
   const [requestStatus, setRequestStatus] = useState<PermissionRequestStatus | null>(
     granted ? "approved" : null,
   );
-  const [checking, setChecking] = useState(true);
+  const [, setChecking] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   const [refreshTick, setRefreshTick] = useState(0);
   const [feedback, setFeedback] = useState<{ type: "success" | "error"; text: string } | null>(

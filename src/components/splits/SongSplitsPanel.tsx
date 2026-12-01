@@ -349,6 +349,7 @@ export function SongSplitsPanel({
                       song={song}
                       onSplitCreated={onOwnerSplitCreated}
                       onCancel={onClose}
+                      onDone={onClose}
                     />
                   )}
 

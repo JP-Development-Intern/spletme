@@ -147,6 +147,7 @@ export const useCustomLabelSongs = (labelName: string) => {
   const [customLabel, setCustomLabel] = useState<{
     _id: string;
     name: string;
+    ownerId?: string;
     artisticLabelIds: string[];
     artisticLabels: ArtisticLabelRef[];
     createdAt: string;

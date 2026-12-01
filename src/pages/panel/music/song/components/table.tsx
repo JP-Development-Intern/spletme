@@ -631,7 +631,7 @@ export default function Table({
         collaborators={collaborators}
         releaseMonth={distribution?.releaseAnchorMonth ?? null}
         showOwnerContext={isOwner}
-        canEditOwnerSplit={Boolean(isOwner && song?.requesterRole === "admin")}
+        canEditOwnerSplit={Boolean(isOwner && song?.requesterRole === "owner")}
         canManageSplits={canManageSplits}
         splitsBlockedReason={
           isViewerLabel && !hasOwnerSplit
@@ -639,7 +639,7 @@ export default function Table({
             : null
         }
         canInvite={canInviteCollaborators}
-        canAddPlaceholders={Boolean(isOwner && song?.requesterRole === "admin")}
+        canAddPlaceholders={Boolean(isOwner && song?.requesterRole === "owner")}
         onOwnerSplitCreated={handleOwnerSplitCreated}
         onSplitsSaved={refreshInPlace}
         onPlaceholderAttached={refreshInPlace}
